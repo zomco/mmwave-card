@@ -81,14 +81,18 @@ export const ld2410cAdapter: RadarModelAdapter = {
     const maxDistState = get('max_distance_entity');
     if (maxDistState && maxDistState.state && maxDistState.state !== 'unavailable') {
       const maxDistCm = parseFloat(maxDistState.state);
-      if (!isNaN(maxDistCm) && maxDistCm > 0) {
+      if (Number.isFinite(maxDistCm) && maxDistCm > 0) {
         maxRangeM = maxDistCm / 100.0;
       }
     }
 
     const pres = get('presence_entity');
-    if (!pres || pres.state === 'unavailable') {
-      return { present: false, targets: [], maxRangeM };
+    if (!pres) return { present: false, targets: [], presenceError: 'missing', maxRangeM };
+    if (pres.state === 'unavailable') {
+      return { present: false, targets: [], presenceError: 'unavailable', maxRangeM };
+    }
+    if (pres.state !== 'on' && pres.state !== 'off') {
+      return { present: false, targets: [], presenceError: 'unknown', maxRangeM };
     }
     const present = pres.state === 'on';
     if (!present) return { present: false, targets: [], maxRangeM };
@@ -96,8 +100,10 @@ export const ld2410cAdapter: RadarModelAdapter = {
     const distState = get('distance_entity');
     if (!distState) return { present: true, targets: [], maxRangeM };
 
-    const distance = parseFloat(distState.state) || 0;
-    if (distance <= 0) return { present: true, targets: [], maxRangeM };
+    const distance = parseFloat(distState.state);
+    if (!Number.isFinite(distance) || distance <= 0) {
+      return { present: true, targets: [], maxRangeM };
+    }
 
     const targets: RadarTarget[] = [];
 
