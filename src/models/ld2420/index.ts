@@ -8,7 +8,7 @@
  *   - Coordinate unit: cm
  *   - Position update rate: ~10 Hz (continuous)
  *   - Maximum Range: ~8m (800 cm)
- *   - Minimum Range: ~0.3m (30 cm)
+ *   - Minimum Range: 0.2m (20 cm, per datasheet)
  *
  * Implementation status:
  *   readFromHass() maps the measured distance to the Y-axis (forward) of
@@ -54,6 +54,27 @@ const ENTITY_SCHEMA: EntitySchemaField[] = [
   { key: 'distance_entity', labelKey: 'editor.distance_entity', required: true, domain: 'sensor' },
 ];
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const NUMERIC_LITERAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/** Convert an entity distance state to positive finite centimetres, or null if invalid. */
+function centimetres(state: { state: string; attributes?: Record<string, unknown> }): number | null {
+  const raw = typeof state.state === 'string' ? state.state.trim() : '';
+  if (!raw || !NUMERIC_LITERAL.test(raw)) return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = String(state.attributes?.unit_of_measurement ?? '')
+    .trim()
+    .toLowerCase();
+  let cm: number;
+  if (unit === 'cm' || unit === '') cm = value;
+  else if (unit === 'm') cm = value * 100;
+  else if (unit === 'mm') cm = value / 10;
+  else return null;
+  return Number.isFinite(cm) && cm > 0 ? cm : null;
+}
+
 // ── Adapter implementation ────────────────────────────────────────────────────
 
 export const ld2420Adapter: RadarModelAdapter = {
@@ -78,8 +99,12 @@ export const ld2420Adapter: RadarModelAdapter = {
     };
 
     const pres = get('presence_entity');
-    if (!pres || pres.state === 'unavailable') {
-      return { present: false, targets: [] };
+    if (!pres) return { present: false, targets: [], presenceError: 'missing' };
+    if (pres.state === 'unavailable') {
+      return { present: false, targets: [], presenceError: 'unavailable' };
+    }
+    if (pres.state !== 'on' && pres.state !== 'off') {
+      return { present: false, targets: [], presenceError: 'unknown' };
     }
     const present = pres.state === 'on';
     if (!present) return { present: false, targets: [] };
@@ -87,8 +112,8 @@ export const ld2420Adapter: RadarModelAdapter = {
     const distState = get('distance_entity');
     if (!distState) return { present: true, targets: [] };
 
-    const distance = parseFloat(distState.state) || 0;
-    if (distance <= 0) return { present: true, targets: [] };
+    const distanceCm = centimetres(distState);
+    if (distanceCm === null) return { present: true, targets: [] };
 
     const targets: RadarTarget[] = [];
 
@@ -97,7 +122,7 @@ export const ld2420Adapter: RadarModelAdapter = {
     targets.push({
       index: 0,
       rawX: 0,
-      rawY: distance,
+      rawY: distanceCm,
       rawZ: 0,
     });
 
