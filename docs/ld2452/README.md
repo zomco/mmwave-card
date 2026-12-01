@@ -35,6 +35,7 @@ cards:
   - type: custom:mmwave-card
     radar_model: ld2452
     presence_entity: binary_sensor.ld2452_presence
+    frame_entity: sensor.ld2452_target_frame
     target_1_x_entity: sensor.ld2452_target_1_x
     target_1_y_entity: sensor.ld2452_target_1_y
     target_1_speed_entity: sensor.ld2452_target_1_speed
@@ -60,8 +61,9 @@ You can search and confirm the real entity IDs of your radar device on the **"De
 - **`type`**: `custom:mmwave-card` (Fixed value, calls this custom card plugin)
 - **`radar_model`**: `ld2452` (Fixed value, specifies the radar model used)
 - **`presence_entity`**: [Required] Binary sensor indicating whether any target is present.
-- **`target_n_x_entity`**: [Required] Radar-measured local X-axis coordinate for target n. Please map for targets 1, 2, and 3.
-- **`target_n_y_entity`**: [Required] Radar-measured local Y-axis coordinate for target n. Please map for targets 1, 2, and 3.
-- **`target_n_speed_entity`**: [Optional] Target n's speed sensor (Unit: cm/s). If provided, it assists in displaying the target's motion state in the UI.
+- **`frame_entity`**: [Optional, Recommended] Atomic JSON target-frame sensor (`sensor.<device>_target_frame`) emitted in `cm` and `cm/s`. When configured, the card reads multi-target frames strictly from this entity (with optional `frame_stale_after_s` expiry) without falling back to split X/Y entities.
+- **`target_n_x_entity`**: [Required unless `frame_entity` is set] Radar-measured local X-axis coordinate for target n (`cm`, `m`, or `mm`; defaults to `mm` when `unit_of_measurement` is omitted). Please map for targets 1, 2, and 3.
+- **`target_n_y_entity`**: [Required unless `frame_entity` is set] Radar-measured local Y-axis coordinate for target n (`cm`, `m`, or `mm`; defaults to `mm` when `unit_of_measurement` is omitted). Please map for targets 1, 2, and 3.
+- **`target_n_speed_entity`**: [Optional] Target n's speed sensor (`cm/s`, `mm/s`, or `m/s`; defaults to `cm/s` when `unit_of_measurement` is omitted). If provided, it assists in displaying the target's motion state in the UI.
 - **`polygon_entity`**: [Optional] Text entity representing the boundary polygon configuration. Required if you want to draw and save custom boundary polygons from the UI.
 - **`room_w` / `room_d`**: The physical width and depth of the room (Unit: cm), used for scaling during card rendering. This does not affect the calibration data itself. You can modify it according to your actual room size (e.g., `300` or `500`).

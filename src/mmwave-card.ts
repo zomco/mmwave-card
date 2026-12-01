@@ -142,6 +142,17 @@ const CALIBRATION_ENTITY_SUFFIX = {
   roll: 'mount_roll',
 } as const;
 
+function defaultsForConfig(config: MMWaveCardConfig): Partial<MMWaveCardConfig> {
+  if (!config.radars?.length && config.radar_model === 'r60abd1') {
+    return DEFAULT_CARD_CONFIG;
+  }
+  return {
+    room_w: DEFAULT_CARD_CONFIG.room_w,
+    room_d: DEFAULT_CARD_CONFIG.room_d,
+    device_id: DEFAULT_CARD_CONFIG.device_id,
+  };
+}
+
 @customElement(CARD_TAG)
 export class MMWaveCard extends LitElement {
   // ── Lovelace public API ───────────────────────────────────────────────────
@@ -152,7 +163,7 @@ export class MMWaveCard extends LitElement {
     this._singleProfile = undefined;
     this._singleProfileRevision = undefined;
     if (config.radars?.length) {
-      this._config = { ...DEFAULT_CARD_CONFIG, ...config } as MMWaveCardConfig;
+      this._config = { ...defaultsForConfig(config), ...config } as MMWaveCardConfig;
       const roomW = this._config.room_w as number;
       const roomD = this._config.room_d as number;
       this._fusionRadars = config.radars.map((source, index) => {
@@ -207,7 +218,7 @@ export class MMWaveCard extends LitElement {
     const errors = adapter.validateConfig(config);
     if (errors.length) throw new Error(errors.join('; '));
 
-    this._config = { ...DEFAULT_CARD_CONFIG, ...config } as MMWaveCardConfig;
+    this._config = { ...defaultsForConfig(config), ...config } as MMWaveCardConfig;
     this._adapter = adapter;
 
     // Set initial defaults before loading from device
@@ -872,6 +883,15 @@ export class MMWaveCard extends LitElement {
       const match = entity?.match(/^binary_sensor\.(.+)_presence$/);
       if (match) return match[1];
     }
+
+    const targetEntity = (this._config?.target_1_x_entity as string) || '';
+    const targetMatch = targetEntity.match(/^sensor\.(.+?)_target_\d+_x$/);
+    if (targetMatch) return targetMatch[1];
+
+    const frameEntity = (this._config?.frame_entity as string) || '';
+    const frameMatch = frameEntity.match(/^sensor\.(.+?)_target_frame$/);
+    if (frameMatch) return frameMatch[1];
+
     const xEntity = (this._config?.x_entity as string) || '';
     if (xEntity) {
       const match = xEntity.match(/^sensor\.(.+?)(_radar_x|_x)$/);
@@ -880,9 +900,7 @@ export class MMWaveCard extends LitElement {
       return parts.slice(0, parts.length - 1).join('_');
     }
 
-    const targetEntity = (this._config?.target_1_x_entity as string) || '';
-    const targetMatch = targetEntity.match(/^sensor\.(.+?)_target_\d+_x$/);
-    return targetMatch ? targetMatch[1] : '';
+    return '';
   }
 
   private _loadFromDevice() {
