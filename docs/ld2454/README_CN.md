@@ -8,38 +8,37 @@
 
 `ld2454.yaml` 是 Hi-Link LD2454 毫米波多目标追踪雷达配合
 [mmwave-card](https://github.com/zomco/mmwave-card) 使用的基础 Lovelace 卡片配置。
-它让你在 Home Assistant 中实时可视化最多 3 个目标，并显示几何边界校准结果。
+它让你在 Home Assistant 中实时追踪最多 3 个目标，并显示几何边界校准结果。
 
-LD2454 是 24 GHz 二维追踪雷达，视场角 120°，量程 6 m。因为它报的是位置而不只是距离，
-所以可以参与[多雷达融合](https://github.com/zomco/mmwave-fusion)。
+依据官方 `ld2454-说明书.pdf`（V1.00）与 `ld2454-通信协议.pdf`（V1.00），
+LD2454 为 24 GHz 二维追踪雷达：水平视场角 ±60°（120°）、俯仰视场角 ±30°（60°）、
+规格表最大量程 8 m（说明书第 7 章壁挂 1.5–2 m 追踪示图 6 m）、刷新率 10 Hz、
+串口 `256000 bps`（`8N1`，3.3 V TTL），供电支持 `J1 Pin1 5V (>200 mA)` 与
+`J2 Pin1 3.3V`（盲区、角度分辨率与测距精度在官方资料中未公布/未知）。
+因其上报二维坐标而不只是距离，可参与[多雷达融合](https://github.com/zomco/mmwave-fusion)。
 
-## 2. 前提条件
+## 2. 日常占用视图与校准实时验证视图
 
-在使用本配置前，请确认：
-
-1. 已正确安装 `mmwave-card`（推荐通过 HACS 安装，或手动配置前端资源）。
-2. LD2454 雷达设备已通过 ESPHome 或其他方式成功接入 Home Assistant。
+- 默认日常视图遵守隐私模式，展示有人/目标计数与区域边界，不在户型画布上绘制实时目标点。
+- 打开校准第 3 步（**实时验证**）可只读查看经安装/姿态角校准变换后的目标点与实时房间坐标（不写入设备配置）。
 
 ## 3. 使用方法
 
 ### 方法 A：通过界面编辑器（推荐）
 
-1. 打开你想添加卡片的面板。
-2. 点击右上角的**"编辑仪表板"**（铅笔图标）。
-3. 点击右下角的**"添加卡片"**。
-4. 搜索 **"MMWave Radar Card"**，在型号下拉框中选择 `ld2454`。编辑器会为每个字段
-   生成对应的实体选择器。
+1. 打开仪表板，点击右上角 **“编辑仪表板”**，再点击 **“添加卡片”**。
+2. 搜索 **"MMWave Radar Card"**，型号选择 `ld2454`（或在设备下拉中选中接入的 LD2454 设备自动匹配实体）。
 
 ### 方法 B：通过 YAML 模式
 
-如果你用 YAML 模式管理 Lovelace（`ui-lovelace.yaml`），把下面的配置直接复制到对应视图
-的 cards 数组里：
+将以下配置复制到目标视图的 `cards` 数组中：
 
 ```yaml
 cards:
   - type: custom:mmwave-card
     radar_model: ld2454
     presence_entity: binary_sensor.ld2454_presence
+    frame_entity: sensor.ld2454_target_frame
     target_1_x_entity: sensor.ld2454_target_1_x
     target_1_y_entity: sensor.ld2454_target_1_y
     target_1_speed_entity: sensor.ld2454_target_1_speed
@@ -49,33 +48,22 @@ cards:
     target_3_x_entity: sensor.ld2454_target_3_x
     target_3_y_entity: sensor.ld2454_target_3_y
     target_3_speed_entity: sensor.ld2454_target_3_speed
-    polygon_entity: text.ld2454_polygon_config
+    polygon_entity: text.ld2454_zone_polygon
     room_w: 400
     room_d: 350
 ```
 
 ## 4. 修改实体 ID
 
-配置中所有的 `entity_id`（例如 `binary_sensor.ld2454_presence`）都只是示例。如果你的
-设备在 Home Assistant 里名字不同，请务必替换成**你实际的实体 ID**。
-
-可以在**开发者工具 → 状态**页面查找确认。
-
-注意键名格式是 `target_<n>_<轴>_entity`。适配器不认识的键会被静默忽略，结果就是卡片
-一片空白且不报任何错。
+上述示例对应本仓库共享 ESPHome 配置的默认命名；请在 **开发者工具 → 状态** 中核对并替换为你实际的实体 ID。
 
 ## 5. 配置项说明
 
 - **`type`**：`custom:mmwave-card`（固定值）
 - **`radar_model`**：`ld2454`（固定值）
-- **`presence_entity`**：[必填] 表示是否有目标存在的 binary sensor。
-- **`target_n_x_entity`**：[目标 1 必填，目标 2、3 可选] 目标 n 的雷达局部 X 坐标。
-- **`target_n_y_entity`**：[目标 1 必填，目标 2、3 可选] 目标 n 的雷达局部 Y 坐标。
-- **`target_n_speed_entity`**：[可选] 目标 n 的速度传感器（单位 cm/s），用于在界面上
-  显示运动状态。
-- **`frame_entity`**：[可选] 原子目标帧 —— 用一个 JSON 实体承载同一协议帧内的所有目标。
-  比按轴拆分的实体更可靠，后者各自独立更新，可能短暂地在对角线上显示出幽灵目标。
-  记得把它排除在 HA Recorder 之外。
-- **`polygon_entity`**：[可选] 保存边界多边形的文本实体。想从界面绘制并保存自定义边界
-  就必须配置它。
-- **`room_w` / `room_d`**：房间的实际宽度和深度（cm），仅用于画布缩放，不影响校准精度。
+- **`presence_entity`**：【必填】存在状态二值传感器（`missing` / `unavailable` / 非 `on`/`off` 值将显式报存在异常，不当作合法无人）。
+- **`frame_entity`**：【可选，推荐】原子 JSON 目标帧传感器（`sensor.<device>_target_frame`，输出单位为 `cm` 与 `cm/s`）。配置后严格仅从该实体读取（可配合 `frame_stale_after_s` 过期超时），失败时不回退到独立 X/Y 实体；建议将其排除出 HA Recorder。
+- **`target_n_x_entity` / `target_n_y_entity`**：【未配置 `frame_entity` 时必填】目标 n 的局部 X/Y 坐标（支持 `cm`、`m`、`mm`；省略单位时按 `mm` 兼容换算）。
+- **`target_n_speed_entity`**：【可选】目标 n 的速度传感器（支持 `cm/s`、`mm/s`、`m/s`；省略单位时默认 `cm/s`）。
+- **`polygon_entity`**：【可选】边界多边形文本同步实体（`text.<device>_zone_polygon`）。
+- **`room_w` / `room_d`**：房间物理宽度与深度（`cm`），仅用于画布缩放，不影响校准精度。

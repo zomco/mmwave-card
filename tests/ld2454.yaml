@@ -1,6 +1,7 @@
 type: custom:mmwave-card
 radar_model: ld2454
 presence_entity: binary_sensor.ld2454_presence
+frame_entity: sensor.ld2454_target_frame
 target_1_x_entity: sensor.ld2454_target_1_x
 target_1_y_entity: sensor.ld2454_target_1_y
 target_1_speed_entity: sensor.ld2454_target_1_speed
@@ -10,6 +11,6 @@ target_2_speed_entity: sensor.ld2454_target_2_speed
 target_3_x_entity: sensor.ld2454_target_3_x
 target_3_y_entity: sensor.ld2454_target_3_y
 target_3_speed_entity: sensor.ld2454_target_3_speed
-polygon_entity: text.ld2454_polygon_config
+polygon_entity: text.ld2454_zone_polygon
 room_w: 400
 room_d: 350
