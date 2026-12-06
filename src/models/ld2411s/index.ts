@@ -59,8 +59,12 @@ export const ld2411sAdapter: RadarModelAdapter = {
     };
 
     const pres = get('presence_entity');
-    if (!pres || pres.state === 'unavailable') {
-      return { present: false, targets: [] };
+    if (!pres) return { present: false, targets: [], presenceError: 'missing' };
+    if (pres.state === 'unavailable') {
+      return { present: false, targets: [], presenceError: 'unavailable' };
+    }
+    if (pres.state !== 'on' && pres.state !== 'off') {
+      return { present: false, targets: [], presenceError: 'unknown' };
     }
     const present = pres.state === 'on';
     if (!present) return { present: false, targets: [] };
@@ -68,12 +72,16 @@ export const ld2411sAdapter: RadarModelAdapter = {
     const targets: RadarTarget[] = [];
 
     const distState = get('distance_entity');
-    if (distState && distState.state !== 'unavailable') {
-      const rawDist = parseFloat(distState.state) || 0;
-      if (rawDist > 0) {
-        targets.push({ index: 0, rawX: 0, rawY: rawDist, rawZ: 0 });
-      }
+    if (!distState) return { present: true, targets };
+
+    const distance = parseFloat(distState.state);
+    if (!Number.isFinite(distance) || distance <= 0) {
+      return { present: true, targets };
     }
+
+    // Map the 1-D distance onto the Y-axis (forward) so the card's native
+    // yaw/pitch/roll calibration transforms it into room space.
+    targets.push({ index: 0, rawX: 0, rawY: distance, rawZ: 0 });
 
     return { present: true, targets };
   },
