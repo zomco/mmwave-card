@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HomeAssistant } from 'custom-card-helpers';
 
-import { RADAR_MODELS, getAdapter, getModelList } from '../src/models';
+import { RADAR_MODELS, PUBLIC_MODEL_IDS, getAdapter, getModelList } from '../src/models';
 import type { MMWaveCardConfig } from '../src/types';
 
 const MODEL_IDS = Object.keys(RADAR_MODELS);
@@ -39,11 +39,15 @@ describe('model registry', () => {
     expect(getAdapter('definitely-not-a-radar')).toBeUndefined();
   });
 
-  it('lists every model exactly once for the editor drop-down', () => {
+  it('lists the public eleven once and keeps older adapters out of the editor', () => {
     const list = getModelList();
-    expect(list).toHaveLength(MODEL_IDS.length);
-    expect(new Set(list.map((m) => m.id)).size).toBe(MODEL_IDS.length);
+    expect(list.map((m) => m.id).sort()).toEqual([...PUBLIC_MODEL_IDS].sort());
+    expect(new Set(list.map((m) => m.id)).size).toBe(11);
     expect(list.every((m) => m.label.length > 0)).toBe(true);
+    for (const hidden of ['ld2451', 'ld6002', 'ld2450a', 'ld2410', 'ld2411']) {
+      expect(list.some((m) => m.id === hidden)).toBe(false);
+      expect(getAdapter(hidden)).toBeDefined();
+    }
   });
 });
 

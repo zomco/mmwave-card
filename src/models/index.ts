@@ -30,6 +30,12 @@ import { ld2412Adapter } from './ld2412';
  * The ID string is what users write in their Lovelace YAML:
  *   radar_model: r60abd1
  */
+/** First public set. Older adapters stay registered for existing YAML. */
+export const PUBLIC_MODEL_IDS = [
+  'r60abd1', 'ld2450', 'ld2452', 'ld2453', 'ld2454',
+  'ld2410b', 'ld2410c', 'ld2411s', 'ld2412', 'ld2420', 'rd03e',
+] as const;
+
 export const RADAR_MODELS: Record<string, RadarModelAdapter> = {
   r60abd1: r60abd1Adapter,
   ld2450: ld2450Adapter,
@@ -53,10 +59,11 @@ export function getAdapter(modelId: string): RadarModelAdapter | undefined {
   return RADAR_MODELS[modelId];
 }
 
-/** Sorted list for the editor drop-down. */
+/** Editor drop-down: the public eleven only. getAdapter still resolves older ids. */
 export function getModelList(): Array<{ id: string; label: string }> {
-  return Object.entries(RADAR_MODELS)
-    .map(([id, a]) => ({ id, label: a.info.displayName }))
+  return PUBLIC_MODEL_IDS
+    .filter((id) => RADAR_MODELS[id])
+    .map((id) => ({ id, label: RADAR_MODELS[id].info.displayName }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
