@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HomeAssistant } from 'custom-card-helpers';
 
 import { RADAR_MODELS, PUBLIC_MODEL_IDS, getAdapter, getModelList } from '../src/models';
+import { presenceStatus } from '../src/utils/presence-status';
 import type { MMWaveCardConfig } from '../src/types';
 
 const MODEL_IDS = Object.keys(RADAR_MODELS);
@@ -95,6 +96,14 @@ describe.each(MODEL_IDS)('%s adapter', (modelId) => {
     const reading = adapter.readFromHass({ states: {} } as unknown as HomeAssistant, bare);
     expect(reading.present).toBe(false);
     expect(reading.targets).toEqual([]);
+  });
+
+  it('does not treat an unknown presence entity as nobody', () => {
+    if (!['ld2453', 'ld2411s', 'ld2412', 'rd03e', 'ld2410b', 'ld2410c', 'ld2420', 'ld2450', 'r60abd1'].includes(modelId)) return;
+    const reading = adapter.readFromHass(hassWith(modelId, 'unavailable'), fullConfig(modelId));
+    expect(presenceStatus(reading.present, reading.targets, reading.presenceError)).toBe('unknown');
+    const off = adapter.readFromHass(hassWith(modelId, 'off'), fullConfig(modelId));
+    expect(presenceStatus(off.present, off.targets, off.presenceError)).toBe('none');
   });
 
   it('reports absence when every entity is unavailable', () => {

@@ -87,8 +87,10 @@ export const ld2412Adapter: RadarModelAdapter = {
     }
 
     const pres = get('presence_entity');
-    if (!pres || pres.state === 'unavailable') {
-      return { present: false, targets: [], maxRangeM };
+    if (!pres) return { present: false, targets: [], presenceError: 'missing', maxRangeM };
+    if (pres.state === 'unavailable') return { present: false, targets: [], presenceError: 'unavailable', maxRangeM };
+    if (pres.state !== 'on' && pres.state !== 'off') {
+      return { present: false, targets: [], presenceError: 'unknown', maxRangeM };
     }
     const present = pres.state === 'on';
     if (!present) return { present: false, targets: [], maxRangeM };
