@@ -27,6 +27,7 @@ import type {
   CalibrationConfig,
 } from '../../types';
 import { DEFAULT_CALIBRATION } from '../../types';
+import { finiteCentimetres } from '../../utils/distance';
 
 // ── Model info ────────────────────────────────────────────────────────────────
 
@@ -100,10 +101,8 @@ export const ld2410bAdapter: RadarModelAdapter = {
     const distState = get('distance_entity');
     if (!distState) return { present: true, targets: [], maxRangeM };
 
-    const distance = parseFloat(distState.state);
-    if (!Number.isFinite(distance) || distance <= 0) {
-      return { present: true, targets: [], maxRangeM };
-    }
+    const distance = finiteCentimetres(distState);
+    if (distance == null) return { present: true, targets: [], maxRangeM };
 
     const targets: RadarTarget[] = [];
 

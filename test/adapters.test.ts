@@ -106,6 +106,17 @@ describe.each(MODEL_IDS)('%s adapter', (modelId) => {
     expect(presenceStatus(off.present, off.targets, off.presenceError)).toBe('none');
   });
 
+  it('rejects a distance that only starts with digits', () => {
+    if (!['ld2410b', 'ld2410c', 'ld2411s', 'ld2412', 'rd03e', 'ld2420'].includes(modelId)) return;
+    const hass = hassWith(modelId, 'on');
+    const config = fullConfig(modelId);
+    const distanceId = config.distance_entity as string;
+    hass.states[distanceId] = { entity_id: distanceId, state: '124cmjunk', attributes: {} } as never;
+    const reading = adapter.readFromHass(hass, config);
+    expect(presenceStatus(reading.present, reading.targets, reading.presenceError)).toBe('unlocated');
+    expect(reading.targets).toEqual([]);
+  });
+
   it('reports absence when every entity is unavailable', () => {
     const reading = adapter.readFromHass(hassWith(modelId, 'unavailable'), fullConfig(modelId));
     expect(reading.present).toBe(false);

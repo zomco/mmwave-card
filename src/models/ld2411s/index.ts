@@ -9,6 +9,7 @@ import type {
   CalibrationConfig,
 } from '../../types';
 import { DEFAULT_CALIBRATION } from '../../types';
+import { finiteCentimetres } from '../../utils/distance';
 
 // ── Model info ────────────────────────────────────────────────────────────────
 
@@ -71,8 +72,8 @@ export const ld2411sAdapter: RadarModelAdapter = {
 
     const distState = get('distance_entity');
     if (distState && distState.state !== 'unavailable') {
-      const rawDist = parseFloat(distState.state) || 0;
-      if (rawDist > 0) {
+      const rawDist = finiteCentimetres(distState);
+      if (rawDist != null) {
         targets.push({ index: 0, rawX: 0, rawY: rawDist, rawZ: 0 });
       }
     }
