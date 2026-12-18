@@ -1,9 +1,9 @@
-export const CARD_VERSION = '1.0.0';
+export const CARD_VERSION = '1.2.0';
 
 /**
  * Which build is actually running, as opposed to which release it claims to be.
  *
- * CARD_VERSION has been '1.0.0' for the life of the card, so the console banner
+ * CARD_VERSION is the release the bundle claims. The console banner also prints
  * said the same thing whether the browser had today's bundle or one from three
  * months ago. That is not a cosmetic gap: a stale bundle still writing to
  * pre-rename entity ids is invisible until someone diffs the file, and it cost

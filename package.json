@@ -1,6 +1,6 @@
 {
   "name": "mmwave-card",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Multi-model mmWave radar calibration & visualization card for Home Assistant",
   "keywords": [
     "home-assistant",
